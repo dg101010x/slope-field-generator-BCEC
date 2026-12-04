@@ -161,6 +161,46 @@ select:focus-visible, #plot:focus-visible {
   outline-offset: 2px;
 }
 
+/* ---- starting point, sits beside the equation ---- */
+
+.ic {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ic .lab {
+  font-family: var(--slab);
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.ic input {
+  width: 76px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 1rem;
+  padding: 9px 8px;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.ic input[aria-invalid="true"] { border-color: var(--pen-1); }
+.ic .btn { flex: 0 0 auto; margin-left: 4px; }
+
+.ic-msg {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--pen-1);
+}
+.ic-msg:empty { display: none; }
+
 .note {
   flex-basis: 100%;
   margin: 0;
@@ -357,6 +397,14 @@ hr.sep { width: 100%; border: 0; border-top: 1px solid var(--rule); margin: 2px 
              autocomplete="off" autocapitalize="off"
              aria-describedby="readback">
     </div>
+    <form class="ic" id="ic" novalidate>
+      <span class="lab" aria-hidden="true">y(</span>
+      <input id="ic-x" type="number" inputmode="decimal" step="any" value="0" aria-label="Starting x">
+      <span class="lab" aria-hidden="true">) =</span>
+      <input id="ic-y" type="number" inputmode="decimal" step="any" value="1" aria-label="Starting y">
+      <button class="btn" type="submit">Trace</button>
+      <p class="ic-msg" id="ic-msg" role="status"></p>
+    </form>
     <p class="note" id="readback"></p>
   </div>
 
@@ -437,7 +485,7 @@ hr.sep { width: 100%; border: 0; border-top: 1px solid var(--rule); margin: 2px 
           <button class="btn" id="toggle-euler" type="button" aria-pressed="false">Compare Euler</button>
         </div>
         <ul id="curves"></ul>
-        <p class="empty" id="curves-empty">Click the plot to trace a curve through a point.</p>
+        <p class="empty" id="curves-empty">Click the plot, or type a starting point at the top, to trace a curve.</p>
         <div class="btn-row">
           <button class="btn" id="undo" type="button">Undo</button>
           <button class="btn" id="clear" type="button">Clear</button>
@@ -1218,6 +1266,47 @@ document.getElementById("equation").addEventListener("input", function (e) {
 
 ["xmin", "xmax", "ymin", "ymax"].forEach(function (id) {
   document.getElementById(id).addEventListener("change", readWindow);
+});
+
+/* ---- starting point: y(x0) = y0 ---- */
+
+document.getElementById("ic").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var xi = document.getElementById("ic-x");
+  var yi = document.getElementById("ic-y");
+  var msg = document.getElementById("ic-msg");
+  xi.removeAttribute("aria-invalid");
+  yi.removeAttribute("aria-invalid");
+  msg.textContent = "";
+
+  var x = parseFloat(xi.value), y = parseFloat(yi.value);
+  if (!Number.isFinite(x)) {
+    xi.setAttribute("aria-invalid", "true");
+    msg.textContent = "Type a number for x.";
+    xi.focus();
+    return;
+  }
+  if (!Number.isFinite(y)) {
+    yi.setAttribute("aria-invalid", "true");
+    msg.textContent = "Type a number for y.";
+    yi.focus();
+    return;
+  }
+  if (!state.fn) return;
+  var w = state.win;
+  if (x < w[0] || x > w[1] || y < w[2] || y > w[3]) {
+    msg.textContent = "That point is outside the window. Widen the window to see it.";
+    return;
+  }
+  state.keyboardMode = false;
+  addCurve(x, y);
+});
+
+["ic-x", "ic-y"].forEach(function (id) {
+  document.getElementById(id).addEventListener("input", function () {
+    document.getElementById(id).removeAttribute("aria-invalid");
+    document.getElementById("ic-msg").textContent = "";
+  });
 });
 
 document.getElementById("zoom-in").addEventListener("click", function () { zoom(1 / 1.4); });

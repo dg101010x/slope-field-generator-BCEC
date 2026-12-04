@@ -1299,6 +1299,13 @@ document.getElementById("ic").addEventListener("submit", function (e) {
     return;
   }
   state.keyboardMode = false;
+
+  // Same single curve already showing? Nothing new to draw.
+  var cur = state.curves;
+  if (cur.length === 1 && cur[0].x0 === x && cur[0].y0 === y) return;
+
+  // A new starting point replaces whatever was on the plot before.
+  state.curves = [];
   addCurve(x, y);
 });
 
